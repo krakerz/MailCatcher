@@ -1,0 +1,21 @@
+name: PR check
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+    paths-ignore: [README.md, CHANGELOG.md, LICENSE, .gitignore, "docs/**"]
+concurrency:
+  group: pr-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-24.04 # pinned 2026-11; move when GitHub retires the image
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - run: go build ./...
+      - run: go vet ./...
+      - run: go test ./...

@@ -20,6 +20,19 @@ mailcatcher receives every email sent to any address on your domain through Clou
 - Per-user read state: unread mail is highlighted and counted; select messages to mark them read or unread, or delete them
 - Rich editor for reply and compose, with resizable inline images; Ctrl+Enter (Cmd+Enter on Mac) sends
 
+## Dependencies
+
+### Runtime
+
+- **Docker** and **Docker Compose** (for the default containerized deployment with `cloudflare/cloudflared`; the Go binary itself is statically compiled with `CGO_ENABLED=0`, `modernc.org/sqlite`, and embedded `time/tzdata`, so it requires no external database or host C libraries)
+- **Cloudflare account** with a domain on Cloudflare DNS, Email Routing, Workers + Workers KV, and a Cloudflare Tunnel
+
+### Build
+
+- **Go ≥ 1.27** (`go.mod` targets `1.27.4`; no CGO or system C libraries required)
+- **Node.js 20+** and **npm** (to install `wrangler` and deploy the Cloudflare Worker in `worker/`)
+- **Docker** (optional, to build the container image locally)
+
 ## Installation
 
 Full walkthrough from zero (Cloudflare DNS, Email Routing, Worker, Tunnel, Docker): **[docs/SETUP.md](docs/SETUP.md)**.
@@ -36,14 +49,21 @@ To update: `git pull && docker compose pull && docker compose up -d`. Pin a vers
 
 Prerequisites:
 
-- Go 1.27+
-- Node 20+ (for the Worker)
-- Docker
+- Go ≥ 1.27
+- Node.js 20+ and npm (for the Worker)
+- Docker (optional, for building the container image)
 
-Build the Go app:
+From a clean clone, test and build the Go app:
 
 ```sh
+go vet ./... && go test ./...
 go build ./cmd/mailcatcher
+```
+
+Or build the container image locally:
+
+```sh
+docker build -t mailcatcher .
 ```
 
 Deploy the Worker:
@@ -141,6 +161,10 @@ Tip: pass `since=<test start time>` so a test never picks up mail from an earlie
 **Why only verified destination addresses?**
 
 Cloudflare sends to verified destinations for free; arbitrary recipients need a paid plan.
+
+## License
+
+[GNU General Public License v3.0](LICENSE).
 
 ---
 
