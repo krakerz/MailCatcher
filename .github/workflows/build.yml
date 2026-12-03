@@ -5,18 +5,79 @@ on:
     paths-ignore: [README.md, CHANGELOG.md, LICENSE, .gitignore, "docs/**"]
   workflow_dispatch:
 permissions:
-  contents: write
-  packages: write
+  contents: read
 jobs:
-  build:
+  # Looks for a successful PR check run from this repo that built exactly this
+  # tree. Found → release retags its image; not found → build below.
+  find-build:
     runs-on: ubuntu-24.04 # pinned 2026-11; move when GitHub retires the image
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      tree: ${{ steps.tree.outputs.tree }}
+      run-id: ${{ steps.lookup.outputs.run-id }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: tree
+        run: echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
+      - id: lookup
+        name: Find a reusable PR build
+        if: github.event_name == 'push'   # workflow_dispatch always builds
+        continue-on-error: true           # any API trouble → fall back to building
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TREE: ${{ steps.tree.outputs.tree }}
+          NEEDED: build-docker            # space-separated artifact prefixes the release needs
+        run: |
+          repo="repos/$GITHUB_REPOSITORY"
+          first="${NEEDED%% *}"
+          # Same-repo runs only: a fork PR's run lives in this repo but runs the
+          # fork's workflow file, so it could upload any artifact name.
+          runs=$(gh api "$repo/actions/artifacts?name=$first-$TREE&per_page=100" --jq \
+            '[.artifacts[] | select(.expired == false and .workflow_run.head_repository_id == .workflow_run.repository_id) | .workflow_run.id] | unique | reverse | .[]')
+          for id in $runs; do
+            ok=$(gh api "$repo/actions/runs/$id" --jq \
+              '.event == "pull_request" and .conclusion == "success" and (.path | startswith(".github/workflows/pr-check.yml")) and .head_repository.full_name == .repository.full_name')
+            [ "$ok" = true ] || continue
+            have=$(gh api "$repo/actions/runs/$id/artifacts?per_page=100" --jq '[.artifacts[] | select(.expired == false) | .name]')
+            complete=true
+            for n in $NEEDED; do
+              jq -e --arg n "$n-$TREE" 'any(.[]; . == $n)' <<<"$have" >/dev/null || complete=false
+            done
+            if [ "$complete" = true ]; then
+              echo "::notice::Reusing build from run $id ($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$id), tree $TREE"
+              echo "run-id=$id" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo "::notice::No reusable PR build for tree $TREE; building"
+
+  build:
+    needs: find-build
+    if: needs.find-build.outputs.run-id == ''
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/ci-build.yml
+    with:
+      push-images: true
+      save-cache: true
+
+  release:
+    needs: [find-build, build]
+    if: >-
+      ${{ !cancelled() && needs.find-build.result == 'success' &&
+          (needs.build.result == 'success' ||
+           (needs.build.result == 'skipped' && needs.find-build.outputs.run-id != '')) }}
+    runs-on: ubuntu-24.04 # pinned 2026-11; move when GitHub retires the image
+    permissions:
+      contents: write
+      actions: read
+      packages: write
     steps:
       - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
-      - uses: actions/setup-go@v7
-        with: { go-version-file: go.mod }
-      - name: Test
-        run: go vet ./... && go test ./...
       - name: Resolve version and image name
         id: version
         run: |
@@ -32,7 +93,42 @@ jobs:
           else
             echo "released=false" >> "$GITHUB_OUTPUT"
           fi
+
+      - name: Download the PR build
+        if: steps.gate.outputs.released == 'false' && needs.find-build.outputs.run-id != ''
+        uses: actions/download-artifact@v8
+        with:
+          name: build-docker-${{ needs.find-build.outputs.tree }}
+          path: dist
+          run-id: ${{ needs.find-build.outputs.run-id }}
+          github-token: ${{ github.token }}
+      - name: Download this run's build
+        if: steps.gate.outputs.released == 'false' && needs.find-build.outputs.run-id == ''
+        uses: actions/download-artifact@v8
+        with:
+          name: build-docker-${{ needs.find-build.outputs.tree }}
+          path: dist
+
+      - uses: docker/setup-buildx-action@v4
+        if: steps.gate.outputs.released == 'false'
+      - uses: docker/login-action@v4
+        if: steps.gate.outputs.released == 'false'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # A released version's image is never replaced; latest only moves on a version bump.
+      - name: Tag the built image as this release
+        if: steps.gate.outputs.released == 'false'
+        run: |
+          set -a; . dist/images.env; set +a
+          test -n "$IMAGE_DIGEST"
+          for t in "${{ steps.version.outputs.version }}" latest; do
+            docker buildx imagetools create -t "${{ steps.version.outputs.image }}:$t" "${{ steps.version.outputs.image }}@$IMAGE_DIGEST"
+          done
+
       - name: Release notes
+        if: steps.gate.outputs.released == 'false'
         run: |
           scripts/release-notes.sh "${{ steps.version.outputs.version }}" > release-notes.md
           if ! test -s release-notes.md; then
@@ -46,32 +142,6 @@ jobs:
             echo "---"
             echo "[Full changelog](${{ github.server_url }}/${{ github.repository }}/blob/main/CHANGELOG.md)"
           } >> release-notes.md
-      # Pure Go, so both architectures are cross-compiled here and the image build needs no emulation.
-      - name: Compile
-        run: |
-          for arch in amd64 arm64; do
-            CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -ldflags="-s -w" -o dist/mailcatcher-$arch ./cmd/mailcatcher
-          done
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      # A released version's image is never replaced: after release this only builds.
-      - name: Build image (pushed only for an unreleased version)
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: .github/Dockerfile.release
-          platforms: linux/amd64,linux/arm64
-          push: ${{ steps.gate.outputs.released == 'false' }}
-          tags: |
-            ${{ steps.version.outputs.image }}:${{ steps.version.outputs.version }}
-            ${{ steps.version.outputs.image }}:latest
-          labels: |
-            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            org.opencontainers.image.version=${{ steps.version.outputs.version }}
       - name: Draft release
         if: steps.gate.outputs.released == 'false'
         uses: softprops/action-gh-release@v3
@@ -80,3 +150,17 @@ jobs:
           tag_name: ${{ steps.version.outputs.version }}
           name: ${{ steps.version.outputs.version }}
           body_path: release-notes.md
+
+  # PRs only restore main's cache. When main reused a PR build it compiled
+  # nothing, so refresh the Go cache here, but only if its key is missing
+  # (go.mod / go.sum changed). Not needed by release.
+  warm-cache:
+    needs: find-build
+    if: needs.find-build.outputs.run-id != ''
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci-build.yml
+    with:
+      push-images: false
+      save-cache: true
+      skip-if-cached: true

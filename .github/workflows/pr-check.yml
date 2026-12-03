@@ -1,7 +1,6 @@
 name: PR check
 on:
   pull_request:
-    types: [opened, synchronize, reopened, closed]
     paths-ignore: [README.md, CHANGELOG.md, LICENSE, .gitignore, "docs/**"]
 concurrency:
   group: pr-check-${{ github.event.pull_request.number }}
@@ -9,13 +8,13 @@ concurrency:
 permissions:
   contents: read
 jobs:
+  # Tests + the release image. Same-repo PRs push it as tree-<hash> and upload
+  # build-docker-<tree> for build.yml to retag after the merge; fork PRs
+  # (read-only token) build without pushing.
   check:
-    if: github.event.action != 'closed'
-    runs-on: ubuntu-24.04 # pinned 2026-11; move when GitHub retires the image
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
-        with: { go-version-file: go.mod }
-      - run: go build ./...
-      - run: go vet ./...
-      - run: go test ./...
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/ci-build.yml
+    with:
+      push-images: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
