@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.6.0] — 2026-12-04
+
+### Added
+- Compose and Reply: attachments add up across picks and drag-drops, each with a remove button
+- The sidebar shows the running version
+
 ## [0.5.0] — 2026-11-19
 
 ### Added

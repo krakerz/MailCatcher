@@ -223,11 +223,14 @@ onPage((signal) => {
   }
 });
 
+function icon(name) {
+  const sprite = (document.querySelector("svg.icon use")?.getAttribute("href") || "/static/icons.svg#").split("#")[0];
+  return `<svg class="icon" aria-hidden="true"><use href="${sprite}#${name}"></use></svg>`;
+}
+
 // Rich editor: turns <textarea data-rich> into a basic formatting editor. The
 // textarea keeps the plain-text version; a hidden "html" field carries the markup.
 onPage((signal) => {
-  const sprite = (document.querySelector("svg.icon use")?.getAttribute("href") || "/static/icons.svg#").split("#")[0];
-  const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="${sprite}#${name}"></use></svg>`;
   const tools = [
     ["bold", "bold", "Bold"], ["italic", "italic", "Italic"], ["underline", "underline", "Underline"],
     ["strikeThrough", "strikethrough", "Strikethrough"], ["|"],
@@ -493,6 +496,113 @@ onPage((signal) => {
     ta.required = false;
     wrap.append(bar, area, sizeBar, handle);
     ta.after(wrap, html, picker);
+  }
+});
+
+// Incremental multi-attachment picker ([data-attachments]): appends picked or
+// dropped files, deduplicates, allows per-file removal, and enforces the 18 MiB cap.
+onPage(() => {
+  const MAX_BYTES = 18 << 20;
+  const fmtSize = (n) => (n >= 1 << 20 ? (n / (1 << 20)).toFixed(1) + " MB" : n >= 1 << 10 ? Math.round(n / (1 << 10)) + " KB" : n + " B");
+  const fileKey = (f) => `${f.name}\0${f.size}\0${f.lastModified}`;
+
+  for (const root of document.querySelectorAll("[data-attachments]")) {
+    const input = root.querySelector('input[type="file"]');
+    const list = root.querySelector("[data-att-list]");
+    const totalEl = root.querySelector("[data-att-total]");
+    const errEl = root.querySelector("[data-att-err]");
+    const form = root.closest("form");
+    if (!input || !list) continue;
+
+    const files = [];
+    const totalBytes = () => files.reduce((sum, f) => sum + f.size, 0);
+
+    function sync() {
+      const dt = new DataTransfer();
+      for (const f of files) dt.items.add(f);
+      input.files = dt.files;
+    }
+
+    function render() {
+      list.replaceChildren();
+      list.hidden = files.length === 0;
+      const total = totalBytes();
+      if (totalEl) totalEl.textContent = files.length ? `(${files.length} file${files.length === 1 ? "" : "s"} · ${fmtSize(total)})` : "";
+      if (errEl) {
+        const over = total > MAX_BYTES;
+        errEl.hidden = !over;
+        if (over) errEl.querySelector("span").textContent = `Total attachment size (${fmtSize(total)}) exceeds the 18 MB limit. Remove a file to send.`;
+      }
+      files.forEach((f, idx) => {
+        const li = document.createElement("li");
+        li.innerHTML = icon("paperclip");
+
+        const name = document.createElement("span");
+        name.className = "att-name";
+        name.textContent = f.name;
+        name.title = f.name;
+
+        const size = document.createElement("span");
+        size.className = "att-size muted";
+        size.textContent = fmtSize(f.size);
+
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.className = "att-remove";
+        rm.setAttribute("aria-label", `Remove ${f.name}`);
+        rm.title = "Remove";
+        rm.innerHTML = icon("x");
+        rm.addEventListener("click", () => {
+          files.splice(idx, 1);
+          sync();
+          render();
+        });
+
+        li.append(name, size, rm);
+        list.append(li);
+      });
+    }
+
+    function addFiles(incoming) {
+      const seen = new Set(files.map(fileKey));
+      for (const f of incoming) {
+        const k = fileKey(f);
+        if (!seen.has(k)) {
+          seen.add(k);
+          files.push(f);
+        }
+      }
+      sync();
+      render();
+    }
+
+    input.addEventListener("change", () => addFiles(input.files));
+    root.addEventListener("dragover", (e) => {
+      if (!e.dataTransfer?.types?.includes("Files")) return;
+      e.preventDefault();
+      root.classList.add("dragover");
+    });
+    root.addEventListener("dragleave", (e) => {
+      if (!root.contains(e.relatedTarget)) root.classList.remove("dragover");
+    });
+    root.addEventListener("drop", (e) => {
+      e.preventDefault();
+      root.classList.remove("dragover");
+      if (e.dataTransfer?.files?.length) addFiles(e.dataTransfer.files);
+    });
+    form?.addEventListener("submit", (e) => {
+      if (totalBytes() > MAX_BYTES) {
+        e.preventDefault();
+        render();
+        errEl?.scrollIntoView({ block: "nearest" });
+      }
+    });
+    form?.addEventListener("reset", () => {
+      files.length = 0;
+      sync();
+      render();
+    });
+    render();
   }
 });
 

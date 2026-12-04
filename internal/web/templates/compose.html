@@ -19,7 +19,13 @@
   <label>To <span class="muted">(verified destination address)</span> {{template "dest_field" (dict "Name" "to" "Value" $d.To "List" $d.Verified)}}</label>
   <label>Subject <input name="subject" value="{{$d.Subject}}"></label>
   <div class="field"><span class="field-label">Message</span><textarea name="text" rows="10" data-rich data-html="{{$d.HTML}}" aria-label="Message">{{$d.Text}}</textarea></div>
-  <label>Attachments <input type="file" name="files" multiple></label>
+  <div class="field" data-attachments>
+    <label>Attachments <span class="muted" data-att-total></span>
+      <input type="file" name="files" multiple>
+    </label>
+    <ul class="att-list" data-att-list hidden></ul>
+    <p class="error att-err" data-att-err hidden>{{icon "circle-alert"}}<span></span></p>
+  </div>
   <button title="Ctrl+Enter">Send</button>
 </form>
 {{end}}

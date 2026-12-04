@@ -13,7 +13,13 @@
   </table>
   <div class="field"><span class="field-label">Message</span><textarea name="text" rows="10" autofocus data-rich data-html="{{$d.HTML}}" aria-label="Message">{{$d.Text}}</textarea></div>
   <label class="check"><input type="checkbox" name="quote" value="1"{{if $d.Quote}} checked{{end}}> Quote the original message</label>
-  <label>Attachments <input type="file" name="files" multiple></label>
+  <div class="field" data-attachments>
+    <label>Attachments <span class="muted" data-att-total></span>
+      <input type="file" name="files" multiple>
+    </label>
+    <ul class="att-list" data-att-list hidden></ul>
+    <p class="error att-err" data-att-err hidden>{{icon "circle-alert"}}<span></span></p>
+  </div>
   <button title="Ctrl+Enter">Send reply</button>
 </form>
 {{template "original" $m}}
