@@ -11,6 +11,7 @@ import (
 	"unicode"
 
 	"mailcatcher/internal/mailparse"
+	"mailcatcher/internal/version"
 )
 
 var iconName = regexp.MustCompile(`^[a-z0-9-]+$`)
@@ -98,6 +99,7 @@ var funcs = template.FuncMap{
 		return m
 	},
 	"deref": func(p *int64) int64 { return *p },
+	"appVersion": func() string { return version.Version },
 	"orNone": func(s string) string {
 		if s == "" {
 			return "(no subject)"

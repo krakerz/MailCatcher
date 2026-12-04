@@ -75,6 +75,7 @@ code { background: var(--code-bg); padding: 1px 5px; border-radius: 5px; }
 .update-actions { display: flex; gap: 10px; margin-top: 2px; }
 .update-actions a, .update-actions button { font-size: 12px; cursor: pointer; }
 .zone { display: flex; align-items: center; gap: 6px; margin: 0 8px; font-size: 12px; color: var(--muted); }
+.app-version { margin: -2px 8px 0; font-size: 11.5px; color: var(--muted); }
 .theme-switch { display: flex; background: var(--code-bg); border-radius: 8px; padding: 3px; margin: 0 4px; }
 .theme-switch button { flex: 1; display: flex; justify-content: center; padding: 5px 0; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; }
 .theme-switch button:hover { background: none; color: var(--fg); }
@@ -288,6 +289,17 @@ code.key { font-size: 13px; padding: 6px 10px; background: var(--panel); border:
 table.meta + .field, table.meta + label { margin-top: 14px; }
 .field-label { display: block; font-weight: 550; font-size: 13px; }
 .field > textarea { margin-top: 6px; }
+[data-attachments] label { margin-bottom: 0; }
+[data-attachments] input[type="file"] { border-style: dashed; transition: border-color .15s, background-color .15s; }
+[data-attachments].dragover input[type="file"] { border-color: var(--accent); background: var(--accent-soft); outline: 2px solid var(--accent-soft); }
+.att-list { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
+.att-list li { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--sidebar); font-size: 13px; }
+.att-list li > .icon { color: var(--muted); flex: none; }
+.att-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.att-size { font-size: 12px; white-space: nowrap; flex: none; }
+.att-remove { background: none; border: 0; color: var(--muted); padding: 4px; border-radius: 6px; line-height: 0; flex: none; }
+.att-remove:hover { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
+.att-err { margin: 8px 0 0; font-size: 13px; }
 .preview .lands { color: var(--ok); font-family: inherit; }
 .tabs { display: inline-flex; gap: 2px; background: var(--code-bg); padding: 3px; border-radius: 8px; flex-wrap: wrap; }
 .tabs a { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 6px; color: var(--muted); font-weight: 550; font-size: 13px; }
