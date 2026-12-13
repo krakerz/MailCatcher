@@ -1,10 +1,23 @@
+<div align="center">
+
 # mailcatcher
 
-Self-hosted Mailosaur-style email catcher for QA: catch-all inbox, web UI, reply and forward, test API.
+**Self-hosted Mailosaur-style email catcher for QA: catch-all inbox, web UI, reply and forward, test API.**
+
+[![Latest Release](https://img.shields.io/github/v/release/krakerz/MailCatcher?style=for-the-badge&logo=github&label=Release&color=7EC8E3)](https://github.com/krakerz/MailCatcher/releases/latest)
+[![Platform](https://img.shields.io/badge/Docker-Go%20%2B%20Cloudflare-3DDC84?style=for-the-badge&logo=docker&logoColor=white)](https://github.com/krakerz/MailCatcher/releases/latest)
+[![License](https://img.shields.io/github/license/krakerz/MailCatcher?style=for-the-badge&color=5C7CFA)](LICENSE)
+
+[Installation](#installation) • [Features](#features) • [Dependencies](#dependencies) • [Building](#building-from-source) • [Usage](#usage) • [FAQ](#faq)
+
+</div>
 
 ## Description
 
-mailcatcher receives every email sent to any address on your domain through Cloudflare Email Routing (catch-all) and an Email Worker, delivers it through a Cloudflare Tunnel to a Go app running in Docker (e.g. on a NAS). QA logs into a web UI to read, reply, compose and forward. Outbound mail goes through the Worker's send_email binding, only to Cloudflare-verified destination addresses (free tier).
+mailcatcher receives every email sent to any address on your domain through Cloudflare Email Routing (catch-all) and an Email Worker, delivers it through a Cloudflare Tunnel to a Go app running in Docker (e.g. on a NAS). QA logs into a web UI to read, reply, compose and forward. Outbound mail goes through the Worker's `send_email` binding, only to Cloudflare-verified destination addresses (free tier).
+
+> [!NOTE]
+> Outbound mail (reply, compose, forward, and auto-forward rules) is restricted by Cloudflare's free tier to **verified destination addresses** only.
 
 ## Features
 
@@ -161,10 +174,6 @@ Tip: pass `since=<test start time>` so a test never picks up mail from an earlie
 **Why only verified destination addresses?**
 
 Cloudflare sends to verified destinations for free; arbitrary recipients need a paid plan.
-
-## License
-
-[GNU General Public License v3.0](LICENSE).
 
 ---
 
