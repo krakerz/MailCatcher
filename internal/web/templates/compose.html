@@ -1,8 +1,42 @@
 {{define "content"}}
 {{$d := .Data}}
-<h1>Compose</h1>
+
+<section class="stage" aria-label="Compose message">
+  {{template "watermark"}}
+  <div class="zl">
+    <h1 class="sh1">Compose</h1>
+    <div class="ssub">Send outbound test mail from any inbox identity</div>
+    <div class="sn">
+      <span class="nmt">Verified recipients only</span>
+    </div>
+    <div class="swhy">Outbound mail uses Cloudflare Email Routing and only delivers to verified destinations.</div>
+    <div class="sdo">Press Ctrl+Enter to send.</div>
+    <div class="acts">
+      <a class="btn secondary" href="/sent">View sent mail</a>
+      <a class="btn secondary" href="/destinations">Destinations</a>
+    </div>
+  </div>
+  <div class="zr">
+    <h2>Available inboxes</h2>
+    <div class="ipl">
+      {{$n := len $d.Inboxes}}
+      {{range $i, $in := $d.Inboxes}}{{if lt $i 3}}
+      <div class="iprow" data-slot="iprow">
+        <span class="d1 cut">{{$in.Name}}</span>
+        <span class="el">{{if $in.IsDefault}}default{{else}}#{{$in.Priority}}{{end}}</span>
+        <span class="d2 mono cut">{{$in.FormatTemplate}}</span>
+      </div>
+      {{end}}{{end}}
+      {{if lt $n 1}}<div class="iprow" data-slot="iprow"><span class="d1 q cut">—</span><span class="el">—</span><span class="d2 cut"></span></div>{{end}}
+      {{if lt $n 2}}<div class="iprow" data-slot="iprow"><span class="d1 q cut">—</span><span class="el">—</span><span class="d2 cut"></span></div>{{end}}
+      {{if lt $n 3}}<div class="iprow" data-slot="iprow"><span class="d1 q cut">—</span><span class="el">—</span><span class="d2 cut"></span></div>{{end}}
+    </div>
+  </div>
+</section>
+
 {{with $d.Err}}<p class="error">{{icon "circle-alert"}}<span>{{.}}</span></p>{{end}}
 {{template "unverified" $d.Unverified}}
+
 <form method="post" action="/compose" enctype="multipart/form-data" class="card" data-compose data-send>
   <input type="hidden" name="csrf" value="{{.CSRF}}">
   <div class="row">
@@ -26,6 +60,6 @@
     <ul class="att-list" data-att-list hidden></ul>
     <p class="error att-err" data-att-err hidden>{{icon "circle-alert"}}<span></span></p>
   </div>
-  <button title="Ctrl+Enter">Send</button>
+  <div><button title="Ctrl+Enter">Send</button></div>
 </form>
 {{end}}

@@ -152,11 +152,12 @@ jobs:
           body_path: release-notes.md
 
   # PRs only restore main's cache. When main reused a PR build it compiled
-  # nothing, so refresh the Go cache here, but only if its key is missing
-  # (go.mod / go.sum changed). Not needed by release.
+  # nothing, so refresh the Go cache after the release succeeds, and only if
+  # its key is missing (go.mod / go.sum changed).
   warm-cache:
-    needs: find-build
-    if: needs.find-build.outputs.run-id != ''
+    needs: [find-build, release]
+    # !cancelled(): `build` is skipped on this path, which would skip this job too
+    if: ${{ !cancelled() && needs.find-build.outputs.run-id != '' && needs.release.result == 'success' }}
     permissions:
       contents: read
     uses: ./.github/workflows/ci-build.yml

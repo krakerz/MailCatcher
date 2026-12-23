@@ -1,6 +1,38 @@
 {{define "content"}}
 {{$csrf := .CSRF}}{{$me := .User}}{{$d := .Data}}
-<div class="page-head"><h1>Users</h1></div>
+
+<section class="stage" aria-label="Users overview">
+  {{template "watermark"}}
+  <div class="zl">
+    <h1 class="sh1">Users</h1>
+    <div class="ssub">{{len $d.Users}} {{if eq (len $d.Users) 1}}account{{else}}accounts{{end}} · role and inbox access control</div>
+    <div class="sn">
+      <span class="nmt">Team access</span>
+    </div>
+    <div class="swhy">Admins can access all inboxes, manage users, and configure routing.</div>
+    <div class="sdo">New accounts receive a one-time temporary password.</div>
+    <div class="acts">
+      <a class="btn primary" href="#add-user">{{icon "plus"}} Add user</a>
+    </div>
+  </div>
+  <div class="zr">
+    <h2>Accounts</h2>
+    <div class="ipl">
+      {{$n := len $d.Users}}
+      {{range $i, $u := $d.Users}}{{if lt $i 3}}
+      <div class="iprow" data-slot="iprow">
+        <span class="d1 cut">{{$u.Username}}</span>
+        <span class="el{{if not $u.Disabled}} ok-t{{end}}">{{if $u.Disabled}}off{{else}}{{$u.Role}}{{end}}</span>
+        <span class="d2 cut">{{if $u.Email}}{{$u.Email}}{{else}}No email set{{end}}</span>
+      </div>
+      {{end}}{{end}}
+      {{if lt $n 1}}<div class="iprow" data-slot="iprow"><span class="d1 q cut">—</span><span class="el">—</span><span class="d2 cut"></span></div>{{end}}
+      {{if lt $n 2}}<div class="iprow" data-slot="iprow"><span class="d1 q cut">—</span><span class="el">—</span><span class="d2 cut"></span></div>{{end}}
+      {{if lt $n 3}}<div class="iprow" data-slot="iprow"><span class="d1 q cut">—</span><span class="el">—</span><span class="d2 cut"></span></div>{{end}}
+    </div>
+  </div>
+</section>
+
 {{with $d.Notice}}<p class="notice mono">{{icon "circle-check"}}<span>{{.}}</span></p>{{end}}
 {{with $d.Error}}<p class="error">{{icon "circle-alert"}}<span>{{.}}</span></p>{{end}}
 
@@ -59,7 +91,7 @@
 </table>
 </div>
 
-<form method="post" action="/admin/users" class="card">
+<form id="add-user" method="post" action="/admin/users" class="card">
   <h2>Add user</h2>
   <input type="hidden" name="csrf" value="{{$csrf}}">
   <div class="row">
@@ -72,6 +104,6 @@
     {{range $d.Inboxes}}<label class="check"><input type="checkbox" name="inbox" value="{{.ID}}"> {{.Name}}</label>{{end}}
   </div>
   <p class="muted">A temporary password is generated and shown once; the user must change it at first login.</p>
-  <button>{{icon "plus"}} Create user</button>
+  <div><button>{{icon "plus"}} Create user</button></div>
 </form>
 {{end}}

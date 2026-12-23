@@ -1,38 +1,73 @@
 {{define "content"}}
 {{$d := .Data}}
-<div class="page-head stack">
-  {{if $d.Inbox}}
-  <h1>{{$d.Inbox.Name}}</h1>
-  <nav class="tabs"><a href="/inbox/{{$d.Inbox.ID}}">{{icon "inbox"}} Received</a><a class="active" href="/sent?inbox={{$d.Inbox.ID}}">{{icon "send"}} Sent</a></nav>
-  {{else}}
-  <h1>Sent</h1>
-  {{end}}
+
+<section class="stage" aria-label="Sent mail spotlight">
+  {{template "watermark"}}
+  <div class="zl">
+    <h1 class="sh1">{{if $d.Inbox}}{{$d.Inbox.Name}}{{else}}Sent{{end}}</h1>
+    <div class="ssub">Outbound mail sent through Cloudflare verified destinations</div>
+    <div class="sn">
+      <span class="nmt">{{len $d.Messages}} sent {{if eq (len $d.Messages) 1}}message{{else}}messages{{end}}</span>
+    </div>
+    <div class="swhy">{{if $d.Inbox}}Showing outbound replies, forwards and composed mail for {{$d.Inbox.Name}}.{{else}}Showing outbound mail across all accessible inboxes.{{end}}</div>
+    <div class="sdo">{{if $d.Before}}Viewing archive page{{else}}Newest outbound messages first{{end}}</div>
+    <div class="acts">
+      <a class="btn primary" href="/compose">Compose</a>
+      {{if $d.Inbox}}<a class="btn secondary" href="/inbox/{{$d.Inbox.ID}}">View received</a>{{end}}
+    </div>
+  </div>
+  <div class="zr">
+    <h2>Latest sent</h2>
+    <div class="ipl">
+      {{$n := len $d.Messages}}
+      {{range $i, $m := $d.Messages}}{{if lt $i 3}}
+      <a class="iprow" href="/m/{{$m.ID}}" data-slot="iprow">
+        <span class="d1 mono cut" title="{{$m.EnvelopeTo}}">{{$m.EnvelopeTo}}</span>
+        <span class="el">{{when $m.ReceivedAt}}</span>
+        <span class="d2 cut" title="{{orNone $m.Subject}}">{{orNone $m.Subject}}</span>
+      </a>
+      {{end}}{{end}}
+      {{if lt $n 1}}<div class="iprow" data-slot="iprow"><span class="d1 q cut">Nothing sent yet</span><span class="el">—</span><span class="d2 cut"></span></div>{{end}}
+      {{if lt $n 2}}<div class="iprow" data-slot="iprow"><span class="d1 q cut">—</span><span class="el">—</span><span class="d2 cut"></span></div>{{end}}
+      {{if lt $n 3}}<div class="iprow" data-slot="iprow"><span class="d1 q cut">—</span><span class="el">—</span><span class="d2 cut"></span></div>{{end}}
+    </div>
+  </div>
+</section>
+
+{{if $d.Inbox}}
+<div class="frow">
+  <nav class="tabs" aria-label="Mail folder">
+    <a href="/inbox/{{$d.Inbox.ID}}">Received</a>
+    <a class="active" href="/sent?inbox={{$d.Inbox.ID}}">Sent</a>
+  </nav>
 </div>
-<div class="list-card">
+{{end}}
+
 {{template "bulkbar" (dict "CSRF" .CSRF "Back" (printf "/sent?inbox=%d" $d.InboxID) "Read" false)}}
+
 <div class="mail-list">
 {{range $d.Messages}}
 <div class="mail-row">
-  <label class="pick"><input type="checkbox" name="id" value="{{.ID}}" form="bulk" data-bulk-item aria-label="Select"></label>
+  <label class="pick" data-slot="chk"><input type="checkbox" class="chk" name="id" value="{{.ID}}" form="bulk" data-bulk-item aria-label="Select"></label>
   <a class="mail-link" href="/m/{{.ID}}">
-  <span class="avatar h{{hue .EnvelopeTo}}">{{initial "" .EnvelopeTo}}</span>
-  <span class="who mono">{{.EnvelopeTo}}
-    <span class="to">from {{if .DecodedTo}}{{.DecodedTo}}{{else}}{{.EnvelopeFrom}}{{end}} · by {{with .SentBy}}{{index $d.Users (deref .)}}{{else}}API{{end}}</span>
-  </span>
-  <span class="subject"><span>{{orNone .Subject}}</span></span>
-  <span class="meta">
-    {{if .AttachmentCount}}<span class="badge" title="Attachments">{{icon "paperclip"}}{{.AttachmentCount}}</span>{{end}}
-    <span title="{{full .ReceivedAt}}">{{when .ReceivedAt}}</span>
-  </span>
+    <span class="avatar mtile h{{hue .EnvelopeTo}}" data-slot="tile" aria-hidden="true">{{initial "" .EnvelopeTo}}</span>
+    <span class="who mfrom mono cut" data-slot="from" title="{{.EnvelopeTo}}">{{.EnvelopeTo}}</span>
+    <span class="to mto cut" data-slot="to">from {{if .DecodedTo}}{{.DecodedTo}}{{else}}{{.EnvelopeFrom}}{{end}} · {{with .SentBy}}{{index $d.Users (deref .)}}{{else}}API{{end}}</span>
+    <span class="subject msubj cut" data-slot="subj" title="{{orNone .Subject}}">{{orNone .Subject}}</span>
   </a>
+  <span class="motp none" data-slot="otp">—</span>
+  <span class="mmeta" data-slot="meta">{{if .AttachmentCount}}{{.AttachmentCount}} {{if eq .AttachmentCount 1}}file{{else}}files{{end}}{{else}}—{{end}}</span>
+  <span class="mtime" data-slot="time" title="{{full .ReceivedAt}}">{{when .ReceivedAt}}</span>
 </div>
 {{else}}
-<div class="empty">{{icon "send"}}Nothing sent yet.</div>
+<div class="empty">{{icon "send"}}<span>Nothing sent yet.</span></div>
 {{end}}
 </div>
-</div>
+
+{{if or $d.Before $d.Older}}
 <p class="paging">
-  {{if $d.Before}}<a href="/sent{{with $d.InboxID}}?inbox={{.}}{{end}}">{{icon "chevron-left"}} Newest</a>{{end}}
-  {{if $d.Older}}<a href="/sent?before={{$d.Older}}{{with $d.InboxID}}&inbox={{.}}{{end}}">Older {{icon "chevron-right"}}</a>{{end}}
+  {{if $d.Before}}<a class="button card-bg" href="/sent{{with $d.InboxID}}?inbox={{.}}{{end}}">{{icon "chevron-left"}} Newest</a>{{end}}
+  {{if $d.Older}}<a class="button card-bg" href="/sent?before={{$d.Older}}{{with $d.InboxID}}&inbox={{.}}{{end}}">Older {{icon "chevron-right"}}</a>{{end}}
 </p>
+{{end}}
 {{end}}

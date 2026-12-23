@@ -12,69 +12,95 @@
 <body data-csrf="{{.CSRF}}">
 {{if .User}}
 <div class="shell" data-shell>
-  <aside class="sidebar">
-    <a class="brand" href="/"><img src="{{asset "logo.svg"}}" alt="">MailCatcher</a>
-    <a class="button compose-btn" href="/compose">{{icon "square-pen"}} Compose</a>
-    <nav class="nav" id="sidenav" data-fresh>
-      <div class="nav-label">Inboxes</div>
-      {{$path := .Path}}
-      {{range .Nav}}
-      <a href="/inbox/{{.ID}}"{{if eq $path (printf "/inbox/%d" .ID)}} class="active"{{end}}>{{icon "inbox"}} {{.Name}}{{with index $.NavUnread .ID}}<span class="count">{{.}}</span>{{end}}</a>
-      {{end}}
-      <div class="nav-label">Mail</div>
-      <a href="/rules"{{if hasPrefix .Path "/rules"}} class="active"{{end}}>{{icon "split"}} Forward rules</a>
-      <a href="/destinations"{{if eq .Path "/destinations"}} class="active"{{end}}>{{icon "mail-check"}} Destinations</a>
-      {{if .User.IsAdmin}}
-      <div class="nav-label">Admin</div>
-      <a href="/admin/inboxes"{{if hasPrefix .Path "/admin/inboxes"}} class="active"{{end}}>{{icon "settings"}} Inboxes</a>
-      <a href="/admin/users"{{if hasPrefix .Path "/admin/users"}} class="active"{{end}}>{{icon "users"}} Users</a>
-      {{end}}
-    </nav>
-    <div class="sidebar-foot">
-      {{with .Update}}
-      <div class="update-card" data-update-card="{{.Latest}}" hidden>
-        {{icon "circle-arrow-up"}}
-        <div>
-          <div>New version available <strong>{{.Latest}}</strong></div>
-          <div class="update-actions">
-            {{if .URL}}<a href="{{.URL}}" target="_blank" rel="noopener noreferrer">See what's new</a>{{end}}
-            <button type="button" class="link" data-update-dismiss>Dismiss</button>
+  <aside class="sidebar" aria-label="Navigation">
+    <div class="sidebar-in">
+      <a class="brand" href="/">{{template "brand_mark"}}<span>MailCatcher</span></a>
+      <a class="compose-btn" href="/compose">{{icon "square-pen"}}<span>Compose</span></a>
+      <nav class="nav" id="sidenav" data-fresh>
+        <div class="nav-label">Inboxes</div>
+        {{$path := .Path}}
+        {{range .Nav}}
+        <a href="/inbox/{{.ID}}" data-slot="nav"{{if eq $path (printf "/inbox/%d" .ID)}} class="active" aria-current="page"{{end}}><span class="cut">{{.Name}}</span>{{with index $.NavUnread .ID}}<span class="count">{{.}}</span>{{end}}</a>
+        {{end}}
+        <div class="nav-label">Mail</div>
+        <a href="/rules" data-slot="nav"{{if hasPrefix .Path "/rules"}} class="active" aria-current="page"{{end}}><span>Forward rules</span></a>
+        <a href="/destinations" data-slot="nav"{{if eq .Path "/destinations"}} class="active" aria-current="page"{{end}}><span>Destinations</span></a>
+        {{if .User.IsAdmin}}
+        <div class="nav-label">Admin</div>
+        <a href="/admin/inboxes" data-slot="nav"{{if hasPrefix .Path "/admin/inboxes"}} class="active" aria-current="page"{{end}}><span>Inboxes</span></a>
+        <a href="/admin/users" data-slot="nav"{{if hasPrefix .Path "/admin/users"}} class="active" aria-current="page"{{end}}><span>Users</span></a>
+        {{end}}
+      </nav>
+      <div class="sidebar-foot">
+        {{with .Update}}
+        <div class="update-card" data-update-card="{{.Latest}}" hidden>
+          {{icon "circle-arrow-up"}}
+          <div>
+            <div>New version <strong>{{.Latest}}</strong></div>
+            <div class="update-actions">
+              {{if .URL}}<a href="{{.URL}}" target="_blank" rel="noopener noreferrer">See what's new</a>{{end}}
+              <button type="button" class="link" data-update-dismiss>Dismiss</button>
+            </div>
           </div>
         </div>
+        {{end}}
+        <div class="zone cut" title="Times are shown in this zone (MC_TIMEZONE)">{{zone}}</div>
+        <div class="app-version">v{{appVersion}}</div>
+        <div class="theme-switch" role="group" aria-label="Theme">
+          <button type="button" data-theme-set="system" title="System theme" aria-label="System theme">{{icon "monitor"}}</button>
+          <button type="button" data-theme-set="light" title="Light theme" aria-label="Light theme">{{icon "sun"}}</button>
+          <button type="button" data-theme-set="dark" title="Dark theme" aria-label="Dark theme">{{icon "moon"}}</button>
+        </div>
+        <div class="who-bar">
+          <span class="who-name cut" title="{{.User.Username}} ({{if .User.IsAdmin}}Admin{{else}}User{{end}})">{{.User.Username}}</span>
+          <a class="who-act" href="/account/password" title="Change password" aria-label="Change password">{{icon "key-round"}}</a>
+          <form method="post" action="/logout" class="who-form">
+            <input type="hidden" name="csrf" value="{{.CSRF}}">
+            <button class="who-act" title="Log out" aria-label="Log out">{{icon "log-out"}}</button>
+          </form>
+        </div>
       </div>
-      {{end}}
-      <div class="zone" title="Times are shown in this zone (MC_TIMEZONE)">{{icon "clock"}} {{zone}}</div>
-      <div class="app-version">MailCatcher v{{appVersion}}</div>
-      <div class="theme-switch" role="group" aria-label="Theme">
-        <button type="button" data-theme-set="system" title="System theme">{{icon "monitor"}}</button>
-        <button type="button" data-theme-set="light" title="Light">{{icon "sun"}}</button>
-        <button type="button" data-theme-set="dark" title="Dark">{{icon "moon"}}</button>
-      </div>
-      <a class="me" href="/account/password" title="Change password">
-        <span class="avatar h{{hue .User.Username}}">{{initial .User.Username ""}}</span>
-        <span>{{.User.Username}}<small>{{if .User.IsAdmin}}Admin{{else}}User{{end}}</small></span>
-      </a>
-      <form method="post" action="/logout" class="nav">
-        <input type="hidden" name="csrf" value="{{.CSRF}}">
-        <button class="link">{{icon "log-out"}} Log out</button>
-      </form>
     </div>
   </aside>
   <div class="scrim" data-nav-close></div>
   <div class="main">
     <header class="topbar">
-      <button type="button" class="secondary small" data-nav-toggle aria-label="Menu">{{icon "menu"}}</button>
-      <img src="{{asset "logo.svg"}}" alt=""><b>MailCatcher</b>
+      <a class="topbar-brand" href="/">{{template "brand_mark"}}<span>MailCatcher</span></a>
+      <button type="button" class="topbar-menu" data-nav-toggle aria-label="Menu">Menu</button>
     </header>
     <main class="content">
+      <div class="in">
 {{template "content" .}}
+      </div>
     </main>
   </div>
 </div>
 {{else}}
-<main class="content">
+<main class="login-shell">
 {{template "content" .}}
 </main>
 {{end}}
 </body>
 </html>
+
+{{define "brand_mark"}}<svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+  <defs><clipPath id="mc-bag"><path d="M5 17C5 33 14 51 25 61 36 51 45 33 45 17Z"/></clipPath></defs>
+  <path d="M43 13 61 3" stroke="var(--accent)" stroke-width="5.5" stroke-linecap="round"/>
+  <path d="M5 17C5 33 14 51 25 61 36 51 45 33 45 17Z" fill="var(--accent)" fill-opacity=".14"/>
+  <g transform="rotate(-14 25 37)">
+    <rect x="12" y="28" width="26" height="18" rx="3" fill="var(--text)" stroke="var(--bar)" stroke-width="2.5"/>
+    <path d="M13 30 25 39 37 30" fill="none" stroke="var(--bar)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+  <g clip-path="url(#mc-bag)" stroke="var(--quiet)" stroke-opacity=".48" stroke-width="1.4" fill="none">
+    <path d="M-10 20 40 70M-10 32 30 72M0 10 50 60M10 8 56 54M20 6 60 46M30 6 60 36"/>
+    <path d="M60 20 10 70M60 32 20 72M50 10 0 60M40 8 -6 54M30 6 -10 46M20 6 -10 36"/>
+  </g>
+  <path d="M5 17C5 33 14 51 25 61 36 51 45 33 45 17" fill="none" stroke="var(--quiet)" stroke-opacity=".75" stroke-width="2"/>
+  <ellipse cx="25" cy="16" rx="20" ry="6.5" fill="none" stroke="var(--accent)" stroke-width="4"/>
+</svg>{{end}}
+
+{{define "watermark"}}<div class="bg" aria-hidden="true"><svg viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="6">
+  <rect x="20" y="42" width="160" height="116" rx="8"/>
+  <path d="M24 48 100 108 176 48"/>
+  <path d="M24 152 76 104M176 152 124 104"/>
+</svg></div>{{end}}

@@ -1,13 +1,50 @@
 {{define "content"}}
 {{$csrf := .CSRF}}{{$d := .Data}}
-<p class="crumbs"><a href="/admin/inboxes">{{icon "arrow-left"}} Inboxes</a></p>
-<h1>Edit {{$d.Inbox.Name}}{{if $d.Inbox.IsDefault}} <span class="badge">default</span>{{end}}</h1>
+
+<section class="stage" aria-label="Edit inbox">
+  {{template "watermark"}}
+  <div class="zl">
+    <h1 class="sh1" title="{{$d.Inbox.Name}}">{{$d.Inbox.Name}}</h1>
+    <div class="ssub"><span class="mono">{{$d.Inbox.Slug}}</span> · {{if $d.Inbox.IsDefault}}default fallback inbox{{else}}priority {{$d.Inbox.Priority}}{{end}}</div>
+    <div class="sn">
+      <span class="nmt mono">{{$d.Inbox.FormatTemplate}}</span>
+    </div>
+    <div class="swhy">Domain: {{if $d.Inbox.Domain}}{{$d.Inbox.Domain}}{{else}}{{$d.Domain}}{{end}}</div>
+    <div class="sdo">Changes apply immediately to incoming mail; re-apply routing for stored mail.</div>
+    <div class="acts">
+      <a class="btn secondary" href="/admin/inboxes">{{icon "arrow-left"}} All inboxes</a>
+      <a class="btn secondary" href="/inbox/{{$d.Inbox.ID}}">Open inbox</a>
+    </div>
+  </div>
+  <div class="zr">
+    <h2>Inbox config</h2>
+    <div class="ipl">
+      <div class="iprow" data-slot="iprow">
+        <span class="d1 cut">Slug</span>
+        <span class="el">{{if $d.Inbox.IsDefault}}default{{else}}#{{$d.Inbox.Priority}}{{end}}</span>
+        <span class="d2 mono cut">{{$d.Inbox.Slug}}</span>
+      </div>
+      <div class="iprow" data-slot="iprow">
+        <span class="d1 cut">Format</span>
+        <span class="el">tpl</span>
+        <span class="d2 mono cut">{{$d.Inbox.FormatTemplate}}</span>
+      </div>
+      <div class="iprow" data-slot="iprow">
+        <span class="d1 cut">API key</span>
+        <span class="el{{if $d.Inbox.HasAPIKey}} ok-t{{end}}">{{if $d.Inbox.HasAPIKey}}set{{else}}none{{end}}</span>
+        <span class="d2 cut">Managed from Inboxes page</span>
+      </div>
+    </div>
+  </div>
+</section>
+
 {{with $d.Error}}<p class="error">{{icon "circle-alert"}}<span>{{.}}</span></p>{{end}}
 
 <form method="post" action="/admin/inboxes/{{$d.Inbox.ID}}" class="card">
+  <h2>Settings</h2>
   <input type="hidden" name="csrf" value="{{$csrf}}">
   {{template "inbox_form" (dict "Inbox" $d.Inbox "Domain" $d.Domain "Presets" $d.Presets)}}
-  <button name="action" value="save">Save</button>
+  <div><button name="action" value="save">Save</button></div>
 </form>
 
 {{if not $d.Inbox.IsDefault}}
@@ -15,7 +52,7 @@
   <input type="hidden" name="csrf" value="{{$csrf}}">
   <h2>Make default</h2>
   <p class="muted">The default inbox receives all mail that matches no other inbox.</p>
-  <button name="action" value="default">Make default</button>
+  <div><button class="secondary" name="action" value="default">Make default</button></div>
 </form>
 
 <form method="post" action="/admin/inboxes/{{$d.Inbox.ID}}" class="card">

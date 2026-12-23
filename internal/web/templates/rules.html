@@ -1,20 +1,53 @@
 {{define "content"}}
 {{$csrf := .CSRF}}{{$d := .Data}}
-<div class="page-head">
-  <h1>Forward rules</h1>
-  <span class="spacer"></span>
-  <span class="muted">
-    {{if $d.PushErr}}<span class="warn">Last push failed: {{$d.PushErr}}</span>
-    {{else if not $d.PushedAt.IsZero}}Worker has {{$d.PushedN}} active rule(s), pushed {{when $d.PushedAt}}.
-    {{else}}Not pushed yet.{{end}}
-  </span>
-  <form method="post" action="/rules/push" class="inline">
-    <input type="hidden" name="csrf" value="{{$csrf}}">
-    <button class="secondary">{{icon "refresh-cw"}} Push to Worker</button>
-  </form>
-</div>
-<p class="muted">A rule matches mail to its <b>real recipient</b> in its inbox — or, for “any inbox”, in every inbox, each with its own address format (e.g. <code>any@example.com</code> matches <code>team1.any~example.com@{{$d.Domain}}</code> in a <code>{inbox}.{local}~{domain}</code> inbox). Overlapping rules forward once per destination. A catch-all pattern on your domain (<code>team1.*@{{$d.Domain}}</code>) also works.</p>
-<p class="muted">Incoming mail that matches a rule is forwarded by the Worker as it arrives — also while the app is offline. Replies from the destination go straight to the original sender. Destinations must be verified addresses.</p>
+
+<section class="stage{{if $d.PushErr}} s-failing{{end}}" aria-label="Forward rules overview">
+  {{template "watermark"}}
+  <div class="zl">
+    <h1 class="sh1">Forward rules</h1>
+    <div class="ssub">{{len $d.Rules}} {{if eq (len $d.Rules) 1}}rule{{else}}rules{{end}} · <span class="mono">{{$d.Domain}}</span></div>
+    <div class="sn">
+      {{if $d.PushErr}}
+      <span class="nmt">Worker push failed</span>
+      {{else if not $d.PushedAt.IsZero}}
+      <span class="nmt">{{$d.PushedN}} active on Worker</span>
+      <span class="cnt">pushed {{when $d.PushedAt}}</span>
+      {{else}}
+      <span class="nmt">Not pushed yet</span>
+      {{end}}
+    </div>
+    <div class="swhy">{{if $d.PushErr}}{{$d.PushErr}}{{else}}Matching mail is forwarded by the Cloudflare Worker as it arrives, even while the app is offline.{{end}}</div>
+    <div class="sdo">Replies from verified destinations go straight to the original sender.</div>
+    <div class="acts">
+      <form method="post" action="/rules/push" class="inline">
+        <input type="hidden" name="csrf" value="{{$csrf}}">
+        <button class="primary">{{icon "refresh-cw"}} Push to Worker</button>
+      </form>
+      <a class="btn secondary" href="#add-rule">Add rule</a>
+    </div>
+  </div>
+  <div class="zr">
+    <h2>Worker sync</h2>
+    <div class="ipl">
+      <div class="iprow" data-slot="iprow">
+        <span class="d1 cut">Push status</span>
+        <span class="el{{if $d.PushErr}} coral-t{{else if not $d.PushedAt.IsZero}} ok-t{{end}}">{{if $d.PushErr}}error{{else if not $d.PushedAt.IsZero}}ok{{else}}idle{{end}}</span>
+        <span class="d2 cut">{{if $d.PushErr}}{{$d.PushErr}}{{else if not $d.PushedAt.IsZero}}Pushed {{when $d.PushedAt}}{{else}}Push rules to sync KV{{end}}</span>
+      </div>
+      <div class="iprow" data-slot="iprow">
+        <span class="d1 cut">Active rules</span>
+        <span class="el">{{$d.PushedN}}</span>
+        <span class="d2 cut">Currently enforced at the Worker</span>
+      </div>
+      <div class="iprow" data-slot="iprow">
+        <span class="d1 cut">Catch-all domain</span>
+        <span class="el">DNS</span>
+        <span class="d2 mono cut">{{$d.Domain}}</span>
+      </div>
+    </div>
+  </div>
+</section>
+
 {{with $d.Notice}}<p class="notice">{{icon "circle-check"}}<span>{{.}}</span></p>{{end}}
 {{with $d.Error}}<p class="error">{{icon "circle-alert"}}<span>{{.}}</span></p>{{end}}
 
@@ -50,8 +83,9 @@
 </table>
 </div>
 
-<form method="post" action="/rules" class="card">
+<form id="add-rule" method="post" action="/rules" class="card">
   <h2>Add rule</h2>
+  <p class="muted">A rule matches mail to its <b>real recipient</b> in its inbox — or, for “any inbox”, in every inbox, each with its own address format (e.g. <code>any@example.com</code> matches <code>team1.any~example.com@{{$d.Domain}}</code>). A catch-all pattern on your domain (<code>team1.*@{{$d.Domain}}</code>) also works.</p>
   <input type="hidden" name="csrf" value="{{$csrf}}">
   <div class="row">
     <label>Inbox

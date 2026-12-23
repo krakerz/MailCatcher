@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"strings"
 	"time"
@@ -104,6 +105,42 @@ func (s *Store) InboundRouting(ctx context.Context) (map[int64]Routing, error) {
 			return nil, err
 		}
 		out[id] = r
+	}
+	return out, rows.Err()
+}
+
+type InboxStats struct {
+	Total   int
+	Last24h int
+	LastAt  time.Time
+}
+
+// InboxStats returns inbound message counts and newest arrival per inbox.
+func (s *Store) InboxStats(ctx context.Context) (map[int64]InboxStats, error) {
+	since := time.Now().Add(-24 * time.Hour).UnixMilli()
+	rows, err := s.db.QueryContext(ctx, `SELECT inbox_id,
+			COUNT(*),
+			COALESCE(SUM(CASE WHEN received_at >= ? THEN 1 ELSE 0 END), 0),
+			MAX(received_at)
+		FROM messages WHERE direction = 'in' GROUP BY inbox_id`, since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[int64]InboxStats{}
+	for rows.Next() {
+		var (
+			id     int64
+			st     InboxStats
+			lastAt sql.NullInt64
+		)
+		if err := rows.Scan(&id, &st.Total, &st.Last24h, &lastAt); err != nil {
+			return nil, err
+		}
+		if lastAt.Valid && lastAt.Int64 > 0 {
+			st.LastAt = time.UnixMilli(lastAt.Int64)
+		}
+		out[id] = st
 	}
 	return out, rows.Err()
 }

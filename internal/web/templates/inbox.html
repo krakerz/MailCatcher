@@ -1,53 +1,121 @@
 {{define "content"}}
 {{$d := .Data}}
-<div class="page-head stack">
-  <h1>{{$d.Inbox.Name}}</h1>
-  <nav class="tabs"><a class="active" href="/inbox/{{$d.Inbox.ID}}">{{icon "inbox"}} Received</a><a href="/sent?inbox={{$d.Inbox.ID}}">{{icon "send"}} Sent</a></nav>
-  <span class="spacer"></span>
-  <form method="get" class="search">
-    {{icon "search"}}
-    <input name="q" value="{{$d.Q}}" placeholder="Search to, from or subject" type="search" aria-label="Search">
-    {{if $d.Q}}<a class="button secondary" href="/inbox/{{$d.Inbox.ID}}">{{icon "x"}} Clear</a>{{end}}
-  </form>
-  <form method="post" action="/refresh" class="inline">
-    <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="back" value="/inbox/{{$d.Inbox.ID}}">
-    <button class="secondary icon-btn" title="Collect mail still waiting at Cloudflare" aria-label="Refresh">{{icon "refresh-cw"}}</button>
-  </form>
+{{$unreadCount := index $.NavUnread $d.Inbox.ID}}
+{{$otpMsg := false}}{{$otpCode := ""}}
+{{range $d.Messages}}{{if and (not $otpMsg) .Codes}}{{$otpMsg = .}}{{$otpCode = index .Codes 0}}{{end}}{{end}}
+
+<section class="stage" aria-label="Inbox spotlight">
+  {{template "watermark"}}
+  <div class="zl">
+    <h1 class="sh1" title="{{$d.Inbox.Name}}">{{$d.Inbox.Name}}</h1>
+    <div class="ssub" title="{{$d.Inbox.FormatTemplate}}">
+      {{if $unreadCount}}<span class="num">{{$unreadCount}}</span> unread{{else}}All caught up{{end}} · <span class="mono">{{$d.Inbox.FormatTemplate}}</span> · {{if $d.Before}}archive{{else}}live{{end}}
+    </div>
+    {{if $otpMsg}}
+    <div class="sn">
+      <span class="otp-big">{{$otpCode}}</span>
+      <span class="cnt mono" title="{{$otpMsg.From.Address}} → {{if $otpMsg.DecodedTo}}{{$otpMsg.DecodedTo}}{{else}}{{$otpMsg.EnvelopeTo}}{{end}}">{{$otpMsg.From.Address}} → {{if $otpMsg.DecodedTo}}{{$otpMsg.DecodedTo}}{{else}}{{$otpMsg.EnvelopeTo}}{{end}}</span>
+    </div>
+    <div class="swhy" title="{{orNone $otpMsg.Subject}}">{{orNone $otpMsg.Subject}}</div>
+    <div class="sdo">Received {{when $otpMsg.ReceivedAt}}{{if $otpMsg.AttachmentCount}} · {{$otpMsg.AttachmentCount}} attachments{{end}}</div>
+    <div class="acts">
+      <button type="button" class="btn primary otp-copy" data-copy="{{$otpCode}}" data-copy-kind="otp" aria-label="Copy code {{$otpCode}}">{{icon "copy"}}<span>Copy code</span></button>
+      <a class="btn secondary" href="/m/{{$otpMsg.ID}}"><span>Open<span class="desk-only"> message</span></span></a>
+    </div>
+    {{else if $d.Messages}}
+    {{$first := index $d.Messages 0}}
+    <div class="sn">
+      <span class="nmt" title="{{if $first.From.Name}}{{$first.From.Name}}{{else}}{{$first.From.Address}}{{end}}">{{if $first.From.Name}}{{$first.From.Name}}{{else}}{{$first.From.Address}}{{end}}</span>
+      <span class="cnt mono" title="{{if $first.DecodedTo}}{{$first.DecodedTo}}{{else}}{{$first.EnvelopeTo}}{{end}}">→ {{if $first.DecodedTo}}{{$first.DecodedTo}}{{else}}{{$first.EnvelopeTo}}{{end}}</span>
+    </div>
+    <div class="swhy" title="{{orNone $first.Subject}}">{{orNone $first.Subject}}</div>
+    <div class="sdo">Received {{when $first.ReceivedAt}}{{if $first.AttachmentCount}} · {{$first.AttachmentCount}} attachments{{end}}</div>
+    <div class="acts">
+      <a class="btn primary" href="/m/{{$first.ID}}"><span>Open<span class="desk-only"> latest</span></span></a>
+      <a class="btn secondary" href="/compose">Compose</a>
+    </div>
+    {{else}}
+    <div class="sn">
+      <span class="nmt">{{if $d.Q}}No matching messages{{else}}Inbox is empty{{end}}</span>
+    </div>
+    <div class="swhy">{{if $d.Q}}No messages match “{{$d.Q}}” in {{$d.Inbox.Name}}.{{else}}Mail caught for this inbox appears here live as it arrives.{{end}}</div>
+    <div class="sdo">Format: {{$d.Inbox.FormatTemplate}}</div>
+    <div class="acts">
+      {{if $d.Q}}<a class="btn primary" href="/inbox/{{$d.Inbox.ID}}">Clear search</a>{{else}}<a class="btn primary" href="/compose">Compose</a>{{end}}
+    </div>
+    {{end}}
+  </div>
+  <div class="zr">
+    <h2>Latest arrivals</h2>
+    <div class="ipl">
+      {{$n := len $d.Messages}}
+      {{range $i, $m := $d.Messages}}{{if lt $i 3}}
+      <a class="iprow" href="/m/{{$m.ID}}" data-slot="iprow">
+        <span class="d1 mono cut" title="{{$m.From.Address}}">{{$m.From.Address}}</span>
+        <span class="el">{{when $m.ReceivedAt}}</span>
+        <span class="d2 cut" title="{{orNone $m.Subject}}">{{orNone $m.Subject}}</span>
+      </a>
+      {{end}}{{end}}
+      {{if lt $n 1}}<div class="iprow" data-slot="iprow"><span class="d1 q cut">No arrivals yet</span><span class="el">—</span><span class="d2 cut">Waiting for mail</span></div>{{end}}
+      {{if lt $n 2}}<div class="iprow" data-slot="iprow"><span class="d1 q cut">—</span><span class="el">—</span><span class="d2 cut"></span></div>{{end}}
+      {{if lt $n 3}}<div class="iprow" data-slot="iprow"><span class="d1 q cut">—</span><span class="el">—</span><span class="d2 cut"></span></div>{{end}}
+    </div>
+  </div>
+</section>
+
+<div class="frow">
+  <nav class="tabs" aria-label="Mail folder">
+    <a class="active" href="/inbox/{{$d.Inbox.ID}}">Received</a>
+    <a href="/sent?inbox={{$d.Inbox.ID}}">Sent</a>
+  </nav>
+  <div class="fsearch">
+    <form method="get" class="search">
+      <input name="q" value="{{$d.Q}}" placeholder="Search to, from or subject" type="search" aria-label="Search">
+      {{if $d.Q}}<a class="button card-bg" href="/inbox/{{$d.Inbox.ID}}">{{icon "x"}} Clear</a>{{end}}
+    </form>
+    <form method="post" action="/refresh" class="inline">
+      <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="back" value="/inbox/{{$d.Inbox.ID}}">
+      <button class="card-bg sq" title="Collect mail still waiting at Cloudflare" aria-label="Refresh">{{icon "refresh-cw"}}</button>
+    </form>
+  </div>
 </div>
+
 {{with $d.Fetched}}<p class="notice">{{icon "circle-check"}}<span>Refreshed{{if ne . "0"}} — collected {{.}} message(s) that were waiting at Cloudflare{{end}}.</span></p>{{end}}
-<div class="list-card">
+
 {{template "bulkbar" (dict "CSRF" .CSRF "Back" (printf "/inbox/%d" $d.Inbox.ID) "Read" true "AllRead" (printf "/inbox/%d/read" $d.Inbox.ID))}}
+
 <div class="mail-list" id="messages" data-fresh data-inbox="{{$d.Inbox.ID}}" data-live="{{if $d.Before}}0{{else}}1{{end}}" data-q="{{$d.Q}}" data-rows>
 {{template "rows" $d}}
 </div>
-</div>
+
+{{if or $d.Before $d.Older}}
 <p class="paging">
-  {{if $d.Before}}<a href="/inbox/{{$d.Inbox.ID}}{{with $d.Q}}?q={{.}}{{end}}">{{icon "chevron-left"}} Newest</a>{{end}}
-  {{if $d.Older}}<a href="/inbox/{{$d.Inbox.ID}}?before={{$d.Older}}{{with $d.Q}}&q={{.}}{{end}}">Older {{icon "chevron-right"}}</a>{{end}}
+  {{if $d.Before}}<a class="button card-bg" href="/inbox/{{$d.Inbox.ID}}{{with $d.Q}}?q={{.}}{{end}}">{{icon "chevron-left"}} Newest</a>{{end}}
+  {{if $d.Older}}<a class="button card-bg" href="/inbox/{{$d.Inbox.ID}}?before={{$d.Older}}{{with $d.Q}}&q={{.}}{{end}}">Older {{icon "chevron-right"}}</a>{{end}}
 </p>
+{{end}}
 {{end}}
 
 {{define "rows"}}
 {{range .Messages}}
 <div class="mail-row{{if index $.Unread .ID}} unread{{end}}">
-  <label class="pick"><input type="checkbox" name="id" value="{{.ID}}" form="bulk" data-bulk-item aria-label="Select"></label>
+  <label class="pick" data-slot="chk"><input type="checkbox" class="chk" name="id" value="{{.ID}}" form="bulk" data-bulk-item aria-label="Select"></label>
   <a class="mail-link" href="/m/{{.ID}}">
-  <span class="avatar h{{hue .From.Address}}">{{initial .From.Name .From.Address}}</span>
-  <span class="who">{{if .From.Name}}{{.From.Name}}{{else}}{{.From.Address}}{{end}}
-    <span class="to mono">{{if .DecodedTo}}→ {{.DecodedTo}}{{else}}{{.EnvelopeTo}}{{end}}</span>
-  </span>
-  <span class="subject">
-    <span>{{orNone .Subject}}</span>
-    {{range .Codes}}<span class="code">{{.}}</span>{{end}}
-  </span>
-  <span class="meta">
-    {{if .AttachmentCount}}<span class="badge" title="Attachments">{{icon "paperclip"}}{{.AttachmentCount}}</span>{{end}}
-    {{if .AutoForwarded}}<span class="badge accent" title="Auto-forwarded">{{icon "forward"}}</span>{{end}}
-    <span title="{{full .ReceivedAt}}">{{when .ReceivedAt}}</span>
-  </span>
+    <span class="avatar mtile h{{hue .From.Address}}" data-slot="tile" aria-hidden="true">{{initial .From.Name .From.Address}}</span>
+    <span class="who mfrom cut" data-slot="from" title="{{if .From.Name}}{{.From.Name}} <{{.From.Address}}>{{else}}{{.From.Address}}{{end}}">{{if .From.Name}}{{.From.Name}}{{else}}{{.From.Address}}{{end}}</span>
+    <span class="to mto mono cut" data-slot="to" title="{{if .DecodedTo}}{{.DecodedTo}}{{else}}{{.EnvelopeTo}}{{end}}">{{if .DecodedTo}}→ {{.DecodedTo}}{{else}}{{.EnvelopeTo}}{{end}}</span>
+    <span class="subject msubj cut" data-slot="subj" title="{{orNone .Subject}}">{{orNone .Subject}}</span>
   </a>
+  {{if .Codes}}
+  {{$code := index .Codes 0}}
+  <button type="button" class="motp has otp-copy" data-slot="otp" data-copy="{{$code}}" data-copy-kind="otp" aria-label="Copy code {{$code}}" title="Copy {{$code}}"><span class="otp-val">{{$code}}</span>{{icon "copy"}}</button>
+  {{else}}
+  <span class="motp none" data-slot="otp">—</span>
+  {{end}}
+  <span class="mmeta{{if .AutoForwarded}} fwd{{end}}" data-slot="meta">{{if .AutoForwarded}}Fwd{{else if .AttachmentCount}}{{.AttachmentCount}} {{if eq .AttachmentCount 1}}file{{else}}files{{end}}{{else}}—{{end}}</span>
+  <span class="mtime" data-slot="time" title="{{full .ReceivedAt}}">{{when .ReceivedAt}}</span>
 </div>
 {{else}}
-<div class="empty">{{icon "inbox"}}No messages{{if .Q}} match “{{.Q}}”{{else}} yet. Mail sent to this inbox shows up here as it arrives{{end}}.</div>
+<div class="empty">{{icon "inbox"}}<span>No messages{{if .Q}} match “{{.Q}}”{{else}} yet. Mail sent to this inbox shows up here as it arrives{{end}}.</span></div>
 {{end}}
 {{end}}
