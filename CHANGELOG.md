@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [0.7.0] — 2026-12-23
+
+### Added
+- Inline one-click OTP copy chips in inbox rows, stage spotlights, and message views
+- Card wall layout for admin inboxes with live unread, 24h, total, and last-mail stats
+
+### Changed
+- Redesigned the web UI in a neutral dark-grey palette (with a matching light-grey theme) and self-hosted Fira Sans typography
+- Indented sidebar submenu links under grouped navigation labels and updated the MailCatcher mark to match
+
 ## [0.6.0] — 2026-12-04
 
 ### Added

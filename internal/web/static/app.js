@@ -208,19 +208,54 @@ onPage((signal) => {
   }
 });
 
-// Copy buttons (data-copy="text").
+// Copy buttons (delegated so SSE-inserted inbox rows work immediately).
 onPage((signal) => {
-  for (const b of document.querySelectorAll("[data-copy]")) {
-    b.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(b.dataset.copy);
-        const label = b.lastChild;
-        const was = label.textContent;
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest?.("[data-copy]");
+    if (!b) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const val = b.dataset.copy;
+    try {
+      await navigator.clipboard.writeText(val);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.className = "sr";
+      ta.value = val;
+      document.body.append(ta);
+      ta.select();
+      try { document.execCommand("copy"); } catch {}
+      ta.remove();
+    }
+    clearTimeout(b._copyTimer);
+    if (b.dataset.copyKind === "otp") {
+      const use = b.querySelector("svg.icon use");
+      if (use) {
+        if (!b.dataset.origIcon) b.dataset.origIcon = use.getAttribute("href") || "";
+        const base = (b.dataset.origIcon || "/static/icons.svg#").split("#")[0];
+        use.setAttribute("href", `${base}#check`);
+      }
+      if (!b.dataset.origLabel) b.dataset.origLabel = b.getAttribute("aria-label") || "";
+      b.classList.add("copied");
+      b.setAttribute("aria-label", "Copied");
+      b._copyTimer = setTimeout(() => {
+        b.classList.remove("copied");
+        if (use && b.dataset.origIcon) use.setAttribute("href", b.dataset.origIcon);
+        if (b.dataset.origLabel) b.setAttribute("aria-label", b.dataset.origLabel);
+      }, 1500);
+    } else {
+      const label = b.lastChild;
+      if (label && label.nodeType === 3) {
+        if (!b.dataset.origText) b.dataset.origText = label.textContent;
         label.textContent = " Copied";
-        setTimeout(() => (label.textContent = was), 1500);
-      } catch {}
-    });
-  }
+        b.classList.add("copied");
+        b._copyTimer = setTimeout(() => {
+          label.textContent = b.dataset.origText;
+          b.classList.remove("copied");
+        }, 1500);
+      }
+    }
+  }, { signal });
 });
 
 function icon(name) {

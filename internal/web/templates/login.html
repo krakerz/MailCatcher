@@ -1,8 +1,10 @@
 {{define "content"}}
 <form method="post" action="/login" class="card narrow">
   <div class="login-brand">
-    <img src="{{asset "logo.svg"}}" alt="">
-    <h1>MailCatcher</h1>
+    <div class="login-brand-row">
+      {{template "brand_mark"}}
+      <h1>MailCatcher</h1>
+    </div>
     <span class="muted">Sign in to read caught mail</span>
   </div>
   {{with .Data.Error}}<p class="error">{{icon "circle-alert"}}<span>{{.}}</span></p>{{end}}

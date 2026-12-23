@@ -1,9 +1,45 @@
 {{define "content"}}
 {{$d := .Data}}{{$m := $d.M}}
-<p class="crumbs"><a href="/m/{{$m.ID}}">{{icon "arrow-left"}} {{orNone $m.Subject}}</a></p>
-<h1>Forward</h1>
+
+<section class="stage" aria-label="Forward message">
+  {{template "watermark"}}
+  <div class="zl">
+    <h1 class="sh1">Forward</h1>
+    <div class="ssub" title="Fwd: {{$m.Subject}}">Fwd: {{$m.Subject}}</div>
+    <div class="sn">
+      <span class="nmt">Attach original.eml</span>
+    </div>
+    <div class="swhy">Forwarding from {{$m.EnvelopeTo}} to a verified destination address.</div>
+    <div class="sdo">Press Ctrl+Enter to forward.</div>
+    <div class="acts">
+      <a class="btn secondary" href="/m/{{$m.ID}}">{{icon "arrow-left"}} Back to message</a>
+    </div>
+  </div>
+  <div class="zr">
+    <h2>Original</h2>
+    <div class="ipl">
+      <div class="iprow" data-slot="iprow">
+        <span class="d1 cut">Sender</span>
+        <span class="el">orig</span>
+        <span class="d2 mono cut">{{$d.Sender}}</span>
+      </div>
+      <div class="iprow" data-slot="iprow">
+        <span class="d1 cut">Catch-all</span>
+        <span class="el">from</span>
+        <span class="d2 mono cut">{{$m.EnvelopeTo}}</span>
+      </div>
+      <div class="iprow" data-slot="iprow">
+        <span class="d1 cut">Received</span>
+        <span class="el">{{when $m.ReceivedAt}}</span>
+        <span class="d2 cut">{{orNone $m.Subject}}</span>
+      </div>
+    </div>
+  </div>
+</section>
+
 {{with $d.Error}}<p class="error">{{icon "circle-alert"}}<span>{{.}}</span></p>{{end}}
 {{template "unverified" $d.Unverified}}
+
 <form method="post" action="/m/{{$m.ID}}/forward" class="card" data-send>
   <input type="hidden" name="csrf" value="{{.CSRF}}">
   <table class="meta">
@@ -18,7 +54,7 @@
     <label class="check"><input type="radio" name="reply_back" value="1"{{if $d.ReplyBack}} checked{{end}}> back into MailCatcher <span class="mono muted">{{$m.EnvelopeTo}}</span></label>
   </fieldset>
   <p class="muted">The original is attached as <code>original.eml</code>.</p>
-  <button title="Ctrl+Enter">Forward</button>
+  <div><button title="Ctrl+Enter">Forward</button></div>
 </form>
 {{template "original" $m}}
 {{end}}

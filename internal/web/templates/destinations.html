@@ -1,15 +1,44 @@
 {{define "content"}}
 {{$csrf := .CSRF}}{{$d := .Data}}{{$admin := .User.IsAdmin}}
-<div class="page-head">
-  <h1>Destination addresses</h1>
-  {{if $d.Enabled}}
-  <form method="post" action="/destinations/sync" class="inline">
-    <input type="hidden" name="csrf" value="{{$csrf}}">
-    <button class="small secondary">{{icon "refresh-cw"}} Refresh from Cloudflare</button>
-  </form>
-  {{end}}
-</div>
-<p class="muted">On the free plan MailCatcher can only send to verified destination addresses. Adding an address makes Cloudflare email a verification link <b>to that address</b>; its owner has to click it. The list syncs every 5 minutes.</p>
+
+<section class="stage" aria-label="Destination addresses overview">
+  {{template "watermark"}}
+  <div class="zl">
+    <h1 class="sh1">Destinations</h1>
+    <div class="ssub">{{len $d.List}} Cloudflare Email Routing {{if eq (len $d.List) 1}}address{{else}}addresses{{end}}</div>
+    <div class="sn">
+      <span class="nmt">{{if $d.Enabled}}Synced every 5 minutes{{else}}Cloudflare API not configured{{end}}</span>
+    </div>
+    <div class="swhy">On the free plan MailCatcher can only send or forward to verified destination addresses.</div>
+    <div class="sdo">Adding an address sends a verification link to its owner.</div>
+    <div class="acts">
+      {{if $d.Enabled}}
+      <form method="post" action="/destinations/sync" class="inline">
+        <input type="hidden" name="csrf" value="{{$csrf}}">
+        <button class="primary">{{icon "refresh-cw"}} Refresh from Cloudflare</button>
+      </form>
+      {{end}}
+      {{if and $d.Enabled $admin}}<a class="btn secondary" href="#add-dest">Add address</a>{{end}}
+    </div>
+  </div>
+  <div class="zr">
+    <h2>Addresses</h2>
+    <div class="ipl">
+      {{$n := len $d.List}}
+      {{range $i, $it := $d.List}}{{if lt $i 3}}
+      <div class="iprow" data-slot="iprow">
+        <span class="d1 mono cut" title="{{$it.Email}}">{{$it.Email}}</span>
+        <span class="el{{if $it.Verified}} ok-t{{else}} warn-t{{end}}">{{if $it.Verified}}ok{{else}}wait{{end}}</span>
+        <span class="d2 cut">Added {{when $it.CreatedAt}}</span>
+      </div>
+      {{end}}{{end}}
+      {{if lt $n 1}}<div class="iprow" data-slot="iprow"><span class="d1 q cut">No addresses yet</span><span class="el">—</span><span class="d2 cut"></span></div>{{end}}
+      {{if lt $n 2}}<div class="iprow" data-slot="iprow"><span class="d1 q cut">—</span><span class="el">—</span><span class="d2 cut"></span></div>{{end}}
+      {{if lt $n 3}}<div class="iprow" data-slot="iprow"><span class="d1 q cut">—</span><span class="el">—</span><span class="d2 cut"></span></div>{{end}}
+    </div>
+  </div>
+</section>
+
 {{with $d.Notice}}<p class="notice">{{icon "circle-check"}}<span>{{.}}</span></p>{{end}}
 {{with $d.Error}}<p class="error">{{icon "circle-alert"}}<span>{{.}}</span></p>{{end}}
 {{if not $d.Enabled}}<p class="error">{{icon "circle-alert"}}<span>Managing addresses from here needs <code>MC_CF_API_TOKEN</code> and <code>MC_CF_ACCOUNT_ID</code>. Until then, add them in the Cloudflare dashboard (Email Routing → Destination addresses).</span></p>{{end}}
@@ -46,7 +75,7 @@
 </div>
 
 {{if and $d.Enabled $admin}}
-<form method="post" action="/destinations" class="card">
+<form id="add-dest" method="post" action="/destinations" class="card">
   <h2>Add address</h2>
   <input type="hidden" name="csrf" value="{{$csrf}}">
   <div class="row">

@@ -15,6 +15,7 @@ import (
 
 type inboxesData struct {
 	Inboxes []*store.Inbox
+	Stats   map[int64]store.InboxStats
 	Domain  string
 	Presets any
 	Form    *store.Inbox // create form values (sticky on error)
@@ -27,6 +28,10 @@ type inboxesData struct {
 func (s *Server) renderInboxes(w http.ResponseWriter, r *http.Request, d inboxesData) {
 	var err error
 	if d.Inboxes, err = s.Store.ListInboxes(r.Context()); err != nil {
+		s.fail(w, err)
+		return
+	}
+	if d.Stats, err = s.Store.InboxStats(r.Context()); err != nil {
 		s.fail(w, err)
 		return
 	}

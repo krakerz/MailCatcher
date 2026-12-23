@@ -25,7 +25,7 @@
 {{/* dot: dict CSRF, Back, Read (bool: offer read/unread), AllRead (optional: mark-all-read URL) */}}
 <form id="bulk" method="post" action="/messages/bulk" class="bulkbar" data-bulk>
   <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="back" value="{{.Back}}">
-  <label class="check"><input type="checkbox" data-bulk-all aria-label="Select all"> <span data-bulk-count>Select all</span></label>
+  <label class="check"><input type="checkbox" class="chk" data-bulk-all aria-label="Select all"> <span data-bulk-count>Select all</span></label>
   <span class="bulk-group" data-bulk-actions hidden>
     {{if .Read}}
     <button class="secondary small" name="action" value="read">{{icon "mail-open"}} Mark read</button>

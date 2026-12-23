@@ -293,7 +293,7 @@ var ownColorsRe = regexp.MustCompile(`(?i)(?:background|bgcolor|\bcolor)\s*[:=]`
 // bodyTheme is a default style put ahead of the mail's own markup (whose rules win).
 func bodyTheme(theme, body string) string {
 	if theme == "dark" && !ownColorsRe.MatchString(body) {
-		return `<style>html{background:#171a21;color:#e6e8ee;color-scheme:dark}a{color:#7088ff}</style>`
+		return `<style>html{background:#161719;color:#e2e3e4;color-scheme:dark}a{color:#d4d0c8}</style>`
 	}
 	return `<style>html{background:#fff}</style>`
 }

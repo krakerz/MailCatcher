@@ -1,13 +1,42 @@
 {{define "content"}}
 {{$csrf := .CSRF}}{{$d := .Data}}
-<div class="page-head">
-  <h1>Inboxes</h1>
-  <span class="spacer"></span>
-  <form method="post" action="/admin/inboxes/reroute" class="inline">
-    <input type="hidden" name="csrf" value="{{$csrf}}">
-    <button class="secondary" title="Route all stored mail again with the current settings">Re-apply routing</button>
-  </form>
-</div>
+
+<section class="stage" aria-label="Inboxes overview">
+  {{template "watermark"}}
+  <div class="zl">
+    <h1 class="sh1">{{len $d.Inboxes}} {{if eq (len $d.Inboxes) 1}}inbox{{else}}inboxes{{end}}</h1>
+    <div class="ssub">Catch-all domain <span class="mono">{{$d.Domain}}</span> · priority-ordered routing</div>
+    <div class="sn">
+      <span class="nmt">Routing &amp; API keys</span>
+    </div>
+    <div class="swhy">Incoming mail matches inboxes by address list first, then format in priority order.</div>
+    <div class="sdo">Unmatched mail lands in the default fallback inbox.</div>
+    <div class="acts">
+      <form method="post" action="/admin/inboxes/reroute" class="inline">
+        <input type="hidden" name="csrf" value="{{$csrf}}">
+        <button class="primary" title="Route all stored mail again with the current settings">Re-apply routing</button>
+      </form>
+      <a class="btn secondary" href="#add-inbox">Add inbox</a>
+    </div>
+  </div>
+  <div class="zr">
+    <h2>Active inboxes</h2>
+    <div class="ipl">
+      {{$n := len $d.Inboxes}}
+      {{range $i, $in := $d.Inboxes}}{{if lt $i 3}}
+      <a class="iprow" href="/inbox/{{$in.ID}}" data-slot="iprow">
+        <span class="d1 cut" title="{{$in.Name}}">{{$in.Name}}</span>
+        <span class="el{{if index $.NavUnread $in.ID}} ok-t{{end}}">{{index $.NavUnread $in.ID}} unread</span>
+        <span class="d2 mono cut" title="{{$in.FormatTemplate}}">{{$in.FormatTemplate}}</span>
+      </a>
+      {{end}}{{end}}
+      {{if lt $n 1}}<div class="iprow" data-slot="iprow"><span class="d1 q cut">—</span><span class="el">—</span><span class="d2 cut"></span></div>{{end}}
+      {{if lt $n 2}}<div class="iprow" data-slot="iprow"><span class="d1 q cut">—</span><span class="el">—</span><span class="d2 cut"></span></div>{{end}}
+      {{if lt $n 3}}<div class="iprow" data-slot="iprow"><span class="d1 q cut">—</span><span class="el">—</span><span class="d2 cut"></span></div>{{end}}
+    </div>
+  </div>
+</section>
+
 {{with $d.Notice}}<p class="notice">{{icon "circle-check"}}<span>{{.}}</span></p>{{end}}
 {{with $d.Error}}<p class="error">{{icon "circle-alert"}}<span>{{.}}</span></p>{{end}}
 {{if $d.Key}}
@@ -19,51 +48,61 @@
 </div>
 {{end}}
 
-<div class="table-wrap">
-<table class="list">
-  <thead><tr><th>Name</th><th>Receives on</th><th>Addresses / format</th><th>Priority</th><th>API key</th><th></th></tr></thead>
-  <tbody>
+<div class="wall" role="list" aria-label="Inbox cards">
   {{range $d.Inboxes}}
-  <tr>
-    <td><a href="/inbox/{{.ID}}">{{.Name}}</a>{{if .IsDefault}} <span class="badge">default</span>{{end}}<br><span class="muted mono">{{.Slug}}</span></td>
-    <td class="mono">{{if .Domain}}{{.Domain}}{{else}}{{$d.Domain}}{{end}}</td>
-    <td class="mono">{{if .Addresses}}{{range .Addresses}}{{.}}<br>{{end}}<span class="muted">decoded with {{.FormatTemplate}}</span>
-      {{else}}{{.FormatTemplate}}{{if .AssumedTLD}} <span class="muted">(.{{.AssumedTLD}})</span>{{end}}{{end}}</td>
-    <td>{{if .IsDefault}}<span class="muted">fallback</span>{{else}}{{.Priority}}{{end}}</td>
-    <td>
+  {{$u := index $.NavUnread .ID}}{{$st := index $d.Stats .ID}}
+  <article class="inbox-card h{{hue .Slug}}{{if not $u}} idle{{end}}" role="listitem">
+    <div class="ctop" data-slot="ctop">
+      <span class="tile h{{hue .Slug}}" aria-hidden="true">{{initial .Name .Slug}}</span>
+      <span class="st{{if not .IsDefault}} ok-t{{end}}">{{if .IsDefault}}Fallback{{else}}Active{{end}}</span>
+    </div>
+    <h2 class="nm" data-slot="nm"><a href="/inbox/{{.ID}}" title="{{.Name}}">{{.Name}}</a></h2>
+    <div class="rrow" data-slot="rrow">
+      <span class="big{{if not $u}} none{{end}}">{{$u}}</span>
+      <dl class="nums">
+        <div><dt>24h</dt><dd>{{$st.Last24h}}</dd></div>
+        <div><dt>Total</dt><dd>{{$st.Total}}</dd></div>
+      </dl>
+    </div>
+    <dl class="card-f" data-slot="f">
+      <div><dt>Last mail</dt><dd class="cut" title="{{full $st.LastAt}}">{{when $st.LastAt}}</dd></div>
+      <div><dt>Format</dt><dd class="mono cut" title="{{.FormatTemplate}}">{{.FormatTemplate}}{{if .AssumedTLD}} (.{{.AssumedTLD}}){{end}}</dd></div>
+      <div><dt>Domain</dt><dd class="mono cut" title="{{if .Domain}}{{.Domain}}{{else}}{{$d.Domain}}{{end}}">{{if .Domain}}{{.Domain}}{{else}}{{$d.Domain}}{{end}}</dd></div>
+      <div><dt>Priority</dt><dd class="cut">{{if .IsDefault}}default{{else}}{{.Priority}}{{end}} · key {{if .HasAPIKey}}set{{else}}none{{end}}</dd></div>
+    </dl>
+    <div class="card-acts" data-slot="acts">
       <form method="post" action="/admin/inboxes/{{.ID}}/apikey" class="inline">
         <input type="hidden" name="csrf" value="{{$csrf}}">
-        <button class="secondary small">{{if .HasAPIKey}}Regenerate{{else}}Generate{{end}}</button>
+        <button class="secondary small">{{if .HasAPIKey}}Regenerate key{{else}}Generate key{{end}}</button>
       </form>
-    </td>
-    <td class="row-actions"><a class="button secondary small" href="/admin/inboxes/{{.ID}}">{{icon "square-pen"}} Edit</a></td>
-  </tr>
+      <a class="button secondary small" href="/admin/inboxes/{{.ID}}">{{icon "square-pen"}} Edit</a>
+    </div>
+    <div class="edge" aria-hidden="true"><i></i></div>
+  </article>
   {{end}}
-  </tbody>
-</table>
 </div>
 
-<form method="post" action="/admin/inboxes" class="card">
+<form id="add-inbox" method="post" action="/admin/inboxes" class="card">
   <h2>Add inbox</h2>
   <input type="hidden" name="csrf" value="{{$csrf}}">
   {{template "inbox_form" (dict "Inbox" $d.Form "Domain" $d.Domain "Presets" $d.Presets)}}
-  <button>Create</button>
+  <div><button>Create</button></div>
 </form>
 
 <section class="card">
-<h2>How routing works</h2>
-<ul class="help">
-  <li>Each incoming mail is matched against the inboxes in priority order (lowest first); the first whose domain and format match gets it, and the real address (e.g. <code>any@example.com</code>) is shown next to the catch-all address.</li>
-  <li>Inboxes with an <b>address list</b> are checked first and receive exactly those addresses (e.g. <code>any.example@{{$d.Domain}}</code> → Inbox A, <code>any-*@{{$d.Domain}}</code> → Inbox C).</li>
-  <li>Mail that matches no inbox goes to the default inbox.</li>
-  <li>Several inboxes on one domain: give each an <code>{inbox}</code> marker, e.g. <code>{inbox}-{local}={domain}</code> → <code>team1-any=example.com@{{$d.Domain}}</code>. Or give an inbox its own domain (needs its own Email Routing catch-all).</li>
-</ul>
+  <h2>How routing works</h2>
+  <ul class="help">
+    <li>Each incoming mail is matched against the inboxes in priority order (lowest first); the first whose domain and format match gets it, and the real address (e.g. <code>any@example.com</code>) is shown next to the catch-all address.</li>
+    <li>Inboxes with an <b>address list</b> are checked first and receive exactly those addresses (e.g. <code>any.example@{{$d.Domain}}</code> → Inbox A, <code>any-*@{{$d.Domain}}</code> → Inbox C).</li>
+    <li>Mail that matches no inbox goes to the default inbox.</li>
+    <li>Several inboxes on one domain: give each an <code>{inbox}</code> marker, e.g. <code>{inbox}-{local}={domain}</code> → <code>team1-any=example.com@{{$d.Domain}}</code>. Or give an inbox its own domain (needs its own Email Routing catch-all).</li>
+  </ul>
 </section>
 
 <section class="card">
-<h2>Test API</h2>
-<pre class="text">curl -H "Authorization: Bearer $MC_API_KEY" \
+  <h2>Test API</h2>
+  <pre class="text">curl -H "Authorization: Bearer $MC_API_KEY" \
   "https://&lt;app hostname&gt;/api/inboxes/&lt;id&gt;/messages?to=any@example.com&amp;wait=30s"</pre>
-<p class="muted">Full reference: <code>docs/API.md</code> in the repository.</p>
+  <p class="muted">Full reference: <code>docs/API.md</code> in the repository.</p>
 </section>
 {{end}}
